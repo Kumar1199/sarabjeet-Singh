@@ -1,0 +1,3 @@
+import {chromium} from '@playwright/test';
+const b=await chromium.launch(); const p=await b.newPage();
+for(const w of [320,360,375,390,430,768,1024,1280,1366,1440,1920,2560]){await p.setViewportSize({width:w,height:900});await p.goto('http://127.0.0.1:5173');console.log(w,await p.evaluate(()=>({width:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('h1,h2,p,.section-top,.about-grid,.expertise-layout,.project-grid')].filter(e=>e.getBoundingClientRect().right>innerWidth||e.scrollWidth>e.clientWidth+2).map(e=>({tag:e.tagName,cls:e.className,text:e.textContent.slice(0,35),width:e.scrollWidth,client:e.clientWidth}))})));}await b.close();

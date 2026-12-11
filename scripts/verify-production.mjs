@@ -1,0 +1,17 @@
+import { chromium } from '@playwright/test';
+const base = process.argv[2] || 'http://127.0.0.1:4175/portfolio-check/';
+const browser = await chromium.launch();
+const page = await browser.newPage();
+const failures = [];
+page.on('pageerror', error => failures.push(error.message));
+page.on('response', response => { if (response.url().startsWith(base) && response.status() >= 400) failures.push(`${response.status()} ${response.url()}`); });
+await page.goto(base);
+await page.evaluate(() => document.fonts.ready);
+const showMore = page.getByRole('button', { name: 'SHOW MORE' });
+if (await showMore.count()) await showMore.click();
+for (const card of await page.locator('.project-card').all()) await card.scrollIntoViewIfNeeded();
+await page.waitForFunction(() => [...document.querySelectorAll('.project-image img')].length === 12 && [...document.querySelectorAll('.project-image img')].every(img => img.complete && img.naturalWidth > 120));
+const result = { base, heading: await page.locator('h1').innerText(), thumbnails: await page.locator('.project-image img').count(), failures };
+console.log(JSON.stringify(result, null, 2));
+await browser.close();
+if (failures.length) process.exit(1);

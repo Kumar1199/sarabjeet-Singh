@@ -1,0 +1,17 @@
+﻿import { chromium } from '@playwright/test';
+const browser = await chromium.launch();
+const page = await browser.newPage({viewport:{width:1440,height:1000}});
+const errors=[];page.on('pageerror',e=>errors.push(e.message));
+await page.goto('http://127.0.0.1:5173');
+await page.evaluate(() => document.fonts.ready);
+const showMore = page.getByRole('button', { name: 'SHOW MORE' });
+if (await showMore.count()) await showMore.click();
+for (const card of await page.locator('.project-card').all()) await card.scrollIntoViewIfNeeded();
+await page.waitForFunction(() => [...document.querySelectorAll('.project-image img')].every(img => img.complete));
+await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+await page.waitForTimeout(1800);
+await page.screenshot({path:'test-results/desktop.png',fullPage:true});
+await page.setViewportSize({width:390,height:844});
+await page.screenshot({path:'test-results/mobile.png',fullPage:true});
+console.log(JSON.stringify({errors, font:await page.locator('h1').evaluate(el=>getComputedStyle(el).fontFamily)}));
+await browser.close();
